@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-4a57d8c40f2b81cbbe08d50b0641b1d8ecc83e1e",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/Voting.sol": "project/contracts/Voting.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Voting.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.28;\n\ncontract Voting {\n    error Voting__NotOwner();\n    error Voting__CandidateDoesNotExist();\n    error Voting__UserHasVoted();\n    error Voting__NoCandidates();\n\n    address public immutable i_ownerAddress;\n    uint256 private s_candidateCount = 0;\n\n    mapping (uint256 => Candidate) public s_Candidates;\n    mapping (address => bool) public s_hasVoted;\n\n    struct Candidate {\n        string name;\n        uint voteCount;\n    }\n\n    modifier onlyOwner() {\n        if (msg.sender != i_ownerAddress) {\n            revert Voting__NotOwner();\n        }\n        _;\n    }\n\n    modifier userVoted() {\n        if (s_hasVoted[msg.sender]){\n            revert Voting__UserHasVoted();\n        }\n        _;\n    }\n\n    constructor(){\n        i_ownerAddress = msg.sender;\n    }\n\n    function addCandidate(string memory name) public onlyOwner{\n        s_candidateCount ++;\n        s_Candidates[s_candidateCount] = Candidate({name: name, voteCount: 0});\n    }\n\n    function vote(uint256 candidateIndex) public userVoted {\n        if (candidateIndex > s_candidateCount || candidateIndex <= 0) {\n            revert Voting__CandidateDoesNotExist();\n        } else {\n            s_Candidates[candidateIndex].voteCount += 1;\n        }\n        s_hasVoted[msg.sender] = true;\n    }\n\n    function getCandidates() public view returns (Candidate[] memory){\n        Candidate[] memory candidates = new Candidate[](s_candidateCount);\n        \n        for (uint256 i = 1; i <= s_candidateCount; i++) {\n            candidates[i - 1] = s_Candidates[i];\n        }\n        \n        return candidates;\n    }\n\n    function getWinner() public view returns (string memory name){\n        if (s_candidateCount == 0) {\n            revert Voting__NoCandidates();\n        }\n        \n        uint256 winningVoteCount = 0;\n        uint256 winningCandidateId = 0;\n        \n        for (uint256 i = 1; i <= s_candidateCount; i++) {\n            if (s_Candidates[i].voteCount > winningVoteCount) {\n                winningVoteCount = s_Candidates[i].voteCount;\n                winningCandidateId = i;\n            }\n        }\n        \n        return s_Candidates[winningCandidateId].name;\n    }\n}"
+      }
+    }
+  }
+}
